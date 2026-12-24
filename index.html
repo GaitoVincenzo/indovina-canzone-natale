@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Indovina la Canzone di Natale</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,Segoe UI,Arial,sans-serif;background:linear-gradient(180deg,#081c34,#14532d 130%);color:#fff;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:16px;overflow-x:hidden}
+#snow{position:fixed;inset:0;pointer-events:none;z-index:0}
+.card{position:relative;z-index:1;width:100%;max-width:560px;background:#0b2748e6;border:2px solid #ffd75e66;border-radius:22px;padding:26px 22px;box-shadow:0 16px 50px #000a;text-align:center}
+h1{color:#ffd75e;font-size:1.8rem;margin-bottom:10px}
+p{line-height:1.55;color:#e8f2ff;margin-bottom:16px}
+#hud{display:none;justify-content:space-between;font-weight:800;margin-bottom:14px;font-size:15px}
+.badge{background:#ffffff1c;border-radius:99px;padding:6px 12px}
+#barWrap{display:none;height:10px;background:#ffffff26;border-radius:99px;overflow:hidden;margin-bottom:18px}
+#bar{height:100%;width:100%;background:linear-gradient(90deg,#e63946,#ffd75e);transition:width .2s linear}
+#clue{display:none;background:#ffffff14;border:1px dashed #ffd75e88;border-radius:16px;padding:18px;margin-bottom:18px;font-size:1.12rem;line-height:1.55}
+#clue small{display:block;color:#ffd75e;font-weight:800;margin-bottom:8px;letter-spacing:.04em}
+#opts{display:grid;gap:10px}
+.opt{background:#ffffff14;color:#fff;border:2px solid #ffffff33;border-radius:14px;padding:14px;font-size:1rem;font-weight:700;cursor:pointer;text-align:left}
+.opt:hover{border-color:#ffd75e}.opt:disabled{cursor:default;opacity:.92}
+.opt.ok{background:#1e7a3c;border-color:#7be495}.opt.no{background:#8f1d2c;border-color:#ff8fa0}
+#why{display:none;background:#ffffff14;border-radius:14px;padding:14px;margin:16px 0;line-height:1.5}
+.main{background:linear-gradient(135deg,#e63946,#b51f2d);color:#fff;border:2px solid #ffd75e;border-radius:99px;padding:14px 34px;font-size:1.1rem;font-weight:800;cursor:pointer;margin-top:8px}
+.main:active{transform:scale(.96)}
+#final{display:none;font-size:1.1rem;line-height:1.7;background:#ffffff14;border-radius:16px;padding:18px;margin-bottom:14px}
+</style></head><body><canvas id="snow"></canvas>
+<div class="card">
+<h1>🎵 Indovina la Canzone di Natale</h1>
+<div id="hud"><span class="badge">🎄 <span id="qnum"></span></span><span class="badge">⭐ <span id="score">0</span></span><span class="badge">⏰ <span id="time">20</span></span></div>
+<div id="barWrap"><div id="bar"></div></div>
+<p id="intro">Leggi il verso o l'indizio e scegli la canzone giusta tra 4 opzioni.<br>15 canzoni, 20 secondi ciascuna: più rispondi in fretta, più punti guadagni!</p>
+<div id="clue"></div><div id="opts"></div><div id="why"></div><div id="final"></div>
+<button class="main" id="btn">INIZIA</button>
+</div>
+<script>
+const Q=[
+{c:'«Tu scendi dalle stelle, o Re del cielo...»',a:'Tu scendi dalle stelle',o:['Astro del ciel','Tu scendi dalle stelle','Bianco Natale','Jingle Bells'],w:'Canto natalizio italiano scritto da Sant\'Alfonso Maria de\' Liguori nel Settecento.'},
+{c:'Indizio: campanelle che tintinnano su una slitta trainata da un cavallo nella neve.',a:'Jingle Bells',o:['Jingle Bells','Silent Night','Feliz Navidad','Let It Snow'],w:'Scritta da James Pierpont nel 1857, è tra le canzoni natalizie più famose al mondo.'},
+{c:'«Stille Nacht, heilige Nacht...» — notte silenziosa e santa.',a:'Astro del ciel (Silent Night)',o:['Adeste Fideles','Astro del ciel (Silent Night)','O Tannenbaum','White Christmas'],w:'Composta in Austria nel 1818 da Franz Gruber e Joseph Mohr.'},
+{c:'Indizio: Mariah Carey vuole una sola cosa per Natale... «All I want for Christmas is...»',a:'All I Want for Christmas Is You',o:['Last Christmas','Santa Tell Me','All I Want for Christmas Is You','Underneath the Tree'],w:'Successo del 1994 di Mariah Carey, tornato ogni anno in cima alle classifiche.'},
+{c:'Indizio: lo scorso Natale le ha dato il suo cuore, ma il giorno dopo lei lo ha buttato via (Wham!).',a:'Last Christmas',o:['Merry Christmas Everyone','Last Christmas','Do They Know It\'s Christmas?','Happy Xmas (War Is Over)'],w:'Brano degli Wham! del 1984, cantato da George Michael.'},
+{c:'«Feliz Navidad, próspero año y felicidad...»',a:'Feliz Navidad',o:['Feliz Navidad','Burrito Sabanero','Los Peces en el Río','Noche de Paz'],w:'Canzone bilingue di José Feliciano, pubblicata nel 1970.'},
+{c:'Indizio: sogna un Natale tutto bianco, come quelli di una volta (Bing Crosby).',a:'White Christmas (Bianco Natale)',o:['Winter Wonderland','White Christmas (Bianco Natale)','Silver Bells','The Christmas Song'],w:'Scritta da Irving Berlin, è il singolo più venduto di sempre.'},
+{c:'Indizio: una renna dal naso rosso e luminoso guida la slitta di Babbo Natale nella nebbia.',a:'Rudolph the Red-Nosed Reindeer',o:['Frosty the Snowman','Rudolph the Red-Nosed Reindeer','Santa Claus Is Coming to Town','Here Comes Santa Claus'],w:'La storia di Rudolph nasce nel 1939 e diventa canzone nel 1949 con Gene Autry.'},
+{c:'«Adeste fideles, laeti triumphantes...» — venite, fedeli.',a:'Adeste Fideles',o:['Adeste Fideles','Gloria in Excelsis Deo','Puer Natus','In Dulci Jubilo'],w:'Inno natalizio in latino, noto in inglese come O Come, All Ye Faithful.'},
+{c:'Indizio: John Lennon e Yoko Ono augurano buon Natale sperando che la guerra finisca.',a:'Happy Xmas (War Is Over)',o:['Imagine','Happy Xmas (War Is Over)','Merry Xmas Everybody','Wonderful Christmastime'],w:'Pubblicata nel 1971 come messaggio di pace contro la guerra del Vietnam.'},
+{c:'Indizio: fuori nevica e non c\'è fretta di andare: «Let it snow, let it snow, let it snow!»',a:'Let It Snow! Let It Snow! Let It Snow!',o:['Baby, It\'s Cold Outside','Let It Snow! Let It Snow! Let It Snow!','Sleigh Ride','It\'s Beginning to Look a Lot Like Christmas'],w:'Scritta nel 1945 durante un\'ondata di caldo in California, paradossalmente.'},
+{c:'Indizio: Ariana Grande chiede a Babbo Natale di dirle se lui la ama davvero.',a:'Santa Tell Me',o:['Santa Tell Me','One Last Time','Positions','Thank U, Next'],w:'Singolo natalizio di Ariana Grande del 2014.'},
+{c:'Indizio: un pupazzo di neve prende vita con un cappello magico e corre per il paese.',a:'Frosty the Snowman',o:['Frosty the Snowman','Rudolph the Red-Nosed Reindeer','Jingle Bell Rock','Rockin\' Around the Christmas Tree'],w:'Canzone del 1950 resa celebre da Gene Autry e Jimmy Durante.'},
+{c:'«O Tannenbaum, o Tannenbaum, wie treu sind deine Blätter...» — o albero di Natale.',a:'O Tannenbaum',o:['O Tannenbaum','O Holy Night','Carol of the Bells','Deck the Halls'],w:'Canto tradizionale tedesco dedicato all\'abete sempreverde.'},
+{c:'Indizio: fa freddo fuori, ma vicino al camino si sta così bene... duetto tra lui e lei.',a:'Baby, It\'s Cold Outside',o:['Baby, It\'s Cold Outside','Winter Wonderland','Have Yourself a Merry Little Christmas','Chestnuts Roasting'],w:'Scritta da Frank Loesser nel 1944, classico duetto natalizio.'}
+];
+const $=id=>document.getElementById(id);
+let order=[],i=0,score=0,right=0,timer=null,time=20,locked=false;
+function shuffle(a){for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a}
+function start(){order=shuffle([...Q]);i=0;score=0;right=0;$('intro').style.display='none';$('final').style.display='none';$('btn').style.display='none';$('hud').style.display='flex';$('barWrap').style.display='block';show()}
+function show(){locked=false;const q=order[i];time=20;
+$('qnum').textContent=(i+1)+'/'+order.length;$('score').textContent=score;$('time').textContent=time;$('bar').style.width='100%';
+$('clue').style.display='block';$('clue').innerHTML='<small>🎧 INDIZIO</small>'+q.c;
+$('why').style.display='none';const box=$('opts');box.innerHTML='';
+shuffle([...q.o]).forEach(t=>{const b=document.createElement('button');b.className='opt';b.textContent=t;b.onclick=()=>answer(b,t);box.appendChild(b)});
+clearInterval(timer);timer=setInterval(()=>{time--;$('time').textContent=Math.max(0,time);$('bar').style.width=(time/20*100)+'%';if(time<=0)answer(null,null)},1000)}
+function answer(btn,t){if(locked)return;locked=true;clearInterval(timer);const q=order[i];const ok=t===q.a;
+if(ok){right++;score+=100+time*5}
+[...$('opts').children].forEach(b=>{b.disabled=true;if(b.textContent===q.a)b.classList.add('ok');else if(b===btn)b.classList.add('no')});
+$('score').textContent=score;
+$('why').style.display='block';$('why').innerHTML=(ok?'✅ <b>Esatto!</b>':'❌ <b>'+(t?'Sbagliato.':'Tempo scaduto!')+'</b> La risposta giusta è <b>'+q.a+'</b>.')+'<br>'+q.w;
+const b=$('btn');b.style.display='inline-block';b.textContent=i+1<order.length?'PROSSIMA ➜':'VEDI IL RISULTATO';b.onclick=next}
+function next(){i++;if(i<order.length)show();else finish()}
+function finish(){$('clue').style.display='none';$('opts').innerHTML='';$('why').style.display='none';$('hud').style.display='none';$('barWrap').style.display='none';
+const msg=right>=13?'🏆 Sei un vero esperto di canzoni di Natale!':right>=9?'🎄 Ottimo, conosci bene i classici!':right>=5?'⭐ Buon inizio, continua ad ascoltare!':'🔔 Riprova: la prossima andrà meglio!';
+$('final').style.display='block';$('final').innerHTML=msg+'<br>Risposte giuste: <b>'+right+'/'+order.length+'</b><br>Punteggio finale: <b>'+score+'</b>';
+const b=$('btn');b.style.display='inline-block';b.textContent='RICOMINCIA';b.onclick=start}
+$('btn').onclick=start;
+// neve
+const cv=$('snow'),x=cv.getContext('2d');let W,H,flakes=[];
+function rs(){W=cv.width=innerWidth;H=cv.height=innerHeight;flakes=Array.from({length:90},()=>({x:Math.random()*W,y:Math.random()*H,r:1+Math.random()*2.8,v:.5+Math.random()*1.4,s:Math.random()*6}))}
+addEventListener('resize',rs);rs();
+(function loop(t){x.clearRect(0,0,W,H);x.fillStyle='#ffffffcc';for(const f of flakes){f.y+=f.v;f.x+=Math.sin(t/1000+f.s)*.4;if(f.y>H){f.y=-4;f.x=Math.random()*W}x.beginPath();x.arc(f.x,f.y,f.r,0,7);x.fill()}requestAnimationFrame(loop)})(0);
+</script></body></html>
